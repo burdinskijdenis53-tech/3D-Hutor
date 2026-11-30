@@ -4,6 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>Хутор 3D</title>
+<meta name="theme-color" content="#8fbf6a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Хутор 3D">
+<meta name="description" content="3D-ферма с человечком: сажай, руби, копай, пеки хлеб и копи золото.">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" type="image/svg+xml" href="icon.svg">
+<link rel="apple-touch-icon" href="icon.svg">
 <style>
   * { margin:0; padding:0; box-sizing:border-box; }
   html, body { width:100%; height:100%; overflow:hidden; font-family:system-ui,sans-serif; background:#000; }
@@ -149,6 +157,131 @@
     padding:12px 40px; font-size:16px; font-weight:700; cursor:pointer;
     font-family:inherit; margin-top:20px;
   }
+  
+  /* ---------- Кнопка установки PWA ---------- */
+  #install-btn {
+    position: fixed;
+    bottom: 16px;
+    left: 16px;
+    z-index: 90;
+    display: none;
+    align-items: center;
+    gap: 8px;
+    background: linear-gradient(135deg, #8fbf6a, #6ba04a);
+    color: #12200f;
+    border: none;
+    border-radius: 30px;
+    padding: 12px 20px 12px 16px;
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+    box-shadow: 0 6px 20px rgba(0,0,0,0.35), 0 0 0 2px rgba(255,255,255,0.15) inset;
+    transition: transform 0.15s, filter 0.15s;
+    animation: installPulse 2.4s ease-in-out infinite;
+  }
+  #install-btn.show { display: flex; }
+  #install-btn:hover { filter: brightness(1.08); transform: translateY(-1px); }
+  #install-btn:active { transform: scale(0.97); }
+  #install-btn .install-icon { font-size: 18px; }
+  @keyframes installPulse {
+    0%, 100% { box-shadow: 0 6px 20px rgba(0,0,0,0.35), 0 0 0 0 rgba(143,191,106,0.5); }
+    50%      { box-shadow: 0 6px 20px rgba(0,0,0,0.35), 0 0 0 10px rgba(143,191,106,0); }
+  }
+  @media (max-width: 600px) {
+    #install-btn {
+      bottom: auto;
+      top: 60px;
+      left: 50%;
+      transform: translateX(-50%);
+      font-size: 13px;
+      padding: 10px 16px;
+    }
+    #install-btn:active { transform: translateX(-50%) scale(0.97); }
+  }
+  #install-modal {
+    position: fixed;
+    inset: 0;
+    background: rgba(5,10,7,0.85);
+    backdrop-filter: blur(6px);
+    z-index: 300;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    animation: installFadeIn 0.25s ease;
+  }
+  #install-modal.show { display: flex; }
+  @keyframes installFadeIn { from { opacity: 0; } to { opacity: 1; } }
+  .install-card {
+    background: #1e2b21;
+    border: 1px solid #33463a;
+    border-radius: 18px;
+    padding: 26px 22px 20px;
+    max-width: 400px;
+    width: 100%;
+    color: #e6e8dd;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.6);
+    position: relative;
+    animation: installPop 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+  @keyframes installPop {
+    from { transform: scale(0.9); opacity: 0; }
+    to   { transform: scale(1); opacity: 1; }
+  }
+  .install-card h2 {
+    margin: 0 0 16px;
+    font-size: 19px;
+    color: #e8c05a;
+    text-align: center;
+  }
+  .install-close {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    background: #26362a;
+    border: 1px solid #33463a;
+    color: #e6e8dd;
+    font-size: 14px;
+    cursor: pointer;
+    padding: 0;
+    font-family: inherit;
+  }
+  #install-instructions {
+    font-size: 14px;
+    line-height: 1.6;
+    color: #cfe0c8;
+    margin-bottom: 18px;
+  }
+  #install-instructions ol { padding-left: 22px; margin: 10px 0; }
+  #install-instructions li { margin-bottom: 8px; }
+  #install-instructions b { color: #8fbf6a; }
+  #install-instructions .step-icon {
+    display: inline-block;
+    background: #26362a;
+    border-radius: 6px;
+    padding: 1px 8px;
+    font-size: 15px;
+    margin: 0 2px;
+    color: #e8c05a;
+  }
+  .install-got-it {
+    display: block;
+    width: 100%;
+    background: #8fbf6a;
+    color: #12200f;
+    border: none;
+    border-radius: 10px;
+    padding: 12px;
+    font-size: 15px;
+    font-weight: 700;
+    cursor: pointer;
+    font-family: inherit;
+  }
+  .install-got-it:hover { filter: brightness(1.08); }
 </style>
 </head>
 <body>
@@ -211,6 +344,22 @@
   <h2 id="go-title"></h2>
   <div id="go-text"></div>
   <button onclick="location.reload()">Играть снова</button>
+</div>
+
+<!-- Плавающая кнопка «Установить» -->
+<button id="install-btn" title="Установить приложение" aria-label="Установить приложение">
+  <span class="install-icon">⬇️</span>
+  <span class="install-label">Установить</span>
+</button>
+
+<!-- Модалка с инструкцией -->
+<div id="install-modal">
+  <div class="install-card">
+    <button class="install-close" onclick="closeInstallModal()">✕</button>
+    <h2>📲 Установить «Хутор 3D»</h2>
+    <div id="install-instructions"></div>
+    <button class="install-got-it" onclick="closeInstallModal()">Понятно</button>
+  </div>
 </div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -592,13 +741,11 @@ function createHouse(x, z) {
   
   scene.add(g);
   
-  // Bed zone (sleep)
   const bedZone = new THREE.Object3D();
   bedZone.position.set(x, 0, z + 5);
   scene.add(bedZone);
   interactables.push({ object: bedZone, type:'bed', data:{}, radius: 3.0, group: g });
   
-  // Oven zone (build / bake) — слева от дома
   const ovenZone = new THREE.Object3D();
   ovenZone.position.set(x - 6, 0, z + 4);
   scene.add(ovenZone);
@@ -1084,7 +1231,6 @@ function openShop() {
 function renderShop() {
   const content = document.getElementById('shop-content');
   let html = '<h3>Купить</h3>';
-  // Хлеб больше не продаётся — только семена
   for (const k of ['seeds_wheat', 'seeds_carrot']) {
     const p = S.prices[k]?.buy;
     if (!p) continue;
@@ -1147,7 +1293,6 @@ function renderInventory() {
   }
   if (!any) html += '<p style="color:#9fb0a0;text-align:center;">Пусто</p>';
   
-  // Инструменты (готовые)
   const owned = TOOLS_CRAFT.filter(t => S.tools[t.id]);
   if (owned.length) {
     html += '<h3>Инструменты</h3>';
@@ -1156,7 +1301,6 @@ function renderInventory() {
     }
   }
   
-  // Крафт
   html += '<h3>🔨 Крафт</h3>';
   const craftable = TOOLS_CRAFT.filter(t => !S.tools[t.id]);
   if (!craftable.length) {
@@ -1343,9 +1487,141 @@ function startGame() {
   updateHUD();
   gameStarted = true;
   log('🌅 День 1. Добро пожаловать на хутор!');
-  log('💡 3 грядки уже ваши. Рубите лес, копайте камень.');
+  log('💡 3 грядки уже ваши. Рубите лес, копайте камень, ищите печь у дома.');
   animate();
 }
+
+// ============================================================
+// PWA: регистрация SW + кнопка «Установить приложение»
+// ============================================================
+(function() {
+  const installBtn   = document.getElementById('install-btn');
+  const installModal = document.getElementById('install-modal');
+  const instructions = document.getElementById('install-instructions');
+  let deferredPrompt = null;
+
+  const ua = navigator.userAgent.toLowerCase();
+  const isIOS = /iphone|ipad|ipod/.test(ua) ||
+                (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const isAndroid = /android/.test(ua);
+  const isSamsung = /samsungbrowser/.test(ua);
+  const isFirefox = /firefox/.test(ua) && !/fxios/.test(ua);
+  const isStandalone = window.matchMedia('(display-mode: standalone)').matches
+                       || navigator.standalone === true;
+
+  if (isStandalone) return;
+
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('sw.js')
+        .then(reg => {
+          console.log('[PWA] SW зарегистрирован:', reg.scope);
+          setInterval(() => reg.update().catch(() => {}), 60 * 60 * 1000);
+        })
+        .catch(err => console.warn('[PWA] Ошибка SW:', err));
+    });
+  }
+
+  window.addEventListener('beforeinstallprompt', e => {
+    e.preventDefault();
+    deferredPrompt = e;
+    showInstallBtn();
+  });
+
+  window.addEventListener('appinstalled', () => {
+    console.log('[PWA] Приложение установлено');
+    deferredPrompt = null;
+    hideInstallBtn();
+  });
+
+  function showInstallBtn() { installBtn.classList.add('show'); }
+  function hideInstallBtn() { installBtn.classList.remove('show'); }
+
+  installBtn.addEventListener('click', async () => {
+    if (deferredPrompt) {
+      deferredPrompt.prompt();
+      const { outcome } = await deferredPrompt.userChoice;
+      console.log('[PWA] userChoice:', outcome);
+      if (outcome === 'accepted') hideInstallBtn();
+      deferredPrompt = null;
+      return;
+    }
+    showInstallInstructions();
+  });
+
+  function showInstallInstructions() {
+    if (isIOS) {
+      instructions.innerHTML = `
+        <p>В Safari установите приложение за 3 шага:</p>
+        <ol>
+          <li>Нажмите кнопку <b>«Поделиться»</b> <span class="step-icon">⎋</span> внизу экрана.</li>
+          <li>Прокрутите вниз и выберите <b>«На экран "Домой"</b> <span class="step-icon">➕</span>.</li>
+          <li>Нажмите <b>«Добавить»</b> — иконка появится на главном экране.</li>
+        </ol>
+        <p style="color:#9fb0a0;font-size:12px;margin-top:12px;">
+          💡 На iOS установка работает только в Safari. Если открыли в Chrome — скопируйте адрес и откройте в Safari.
+        </p>
+      `;
+    } else if (isSamsung) {
+      instructions.innerHTML = `
+        <p>В Samsung Internet:</p>
+        <ol>
+          <li>Нажмите меню <span class="step-icon">☰</span> внизу справа.</li>
+          <li>Выберите <b>«Добавить страницу»</b> → <b>«На главный экран»</b>.</li>
+          <li>Нажмите <b>«Добавить»</b>.</li>
+        </ol>
+      `;
+    } else if (isFirefox) {
+      instructions.innerHTML = `
+        <p>В Firefox:</p>
+        <ol>
+          <li>Нажмите меню <span class="step-icon">⋮</span> справа сверху.</li>
+          <li>Выберите <b>«Установить»</b> или <b>«Добавить на главный экран»</b>.</li>
+        </ol>
+      `;
+    } else if (isAndroid) {
+      instructions.innerHTML = `
+        <p>В браузере Android:</p>
+        <ol>
+          <li>Нажмите меню <span class="step-icon">⋮</span> в правом верхнем углу.</li>
+          <li>Выберите <b>«Установить приложение»</b> или <b>«Добавить на главный экран»</b>.</li>
+          <li>Подтвердите установку.</li>
+        </ol>
+      `;
+    } else {
+      instructions.innerHTML = `
+        <p>Чтобы установить приложение:</p>
+        <ol>
+          <li>Откройте меню браузера.</li>
+          <li>Выберите <b>«Установить приложение»</b> или <b>«Установить Хутор 3D»</b>.</li>
+          <li>Подтвердите.</li>
+        </ol>
+        <p style="color:#9fb0a0;font-size:12px;margin-top:12px;">
+          💡 Если пункта нет — откройте игру в Chrome, Edge или Safari.
+        </p>
+      `;
+    }
+    installModal.classList.add('show');
+  }
+
+  window.closeInstallModal = function() {
+    installModal.classList.remove('show');
+  };
+  installModal.addEventListener('click', e => {
+    if (e.target === installModal) closeInstallModal();
+  });
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape') closeInstallModal();
+  });
+
+  setTimeout(() => {
+    if (isStandalone) return;
+    if (deferredPrompt) return;
+    if (isIOS || isAndroid || isSamsung || isFirefox) {
+      showInstallBtn();
+    }
+  }, 3000);
+})();
 </script>
 </body>
-</html>
+ </html>
