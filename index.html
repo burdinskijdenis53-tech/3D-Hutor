@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>Хутор 3D v2.0</title>
+<title>Хутор 3D v3.0</title>
 <meta name="theme-color" content="#8fbf6a">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -50,16 +50,31 @@
   #gameover button { background:#8fbf6a; color:#12200f; border:none; border-radius:10px; padding:12px 40px; font-size:16px; font-weight:700; cursor:pointer; font-family:inherit; margin-top:20px; }
   #shadow-bubble { display:none; position:fixed; transform:translate(-50%,-100%); background:rgba(8,0,16,0.94); border:1px solid #8a0040; border-radius:14px; padding:12px 24px; color:#ffb0c8; font-weight:700; font-size:17px; box-shadow:0 0 30px rgba(255,0,68,0.5); z-index:15; white-space:nowrap; text-shadow:0 0 10px rgba(255,0,68,0.85); pointer-events:none; }
   #shadow-bubble::after { content:''; position:absolute; left:50%; bottom:-9px; border-left:9px solid transparent; border-right:9px solid transparent; border-top:9px solid #8a0040; transform:translateX(-50%); }
-  
-  /* Кнопка установки */
   #pwa-install { display:none; position:fixed; bottom:15px; right:15px; z-index:100; background:#e8c05a; color:#2a2005; border:none; border-radius:30px; padding:12px 20px; font-size:14px; font-weight:700; cursor:pointer; box-shadow:0 4px 15px rgba(0,0,0,0.5); font-family:inherit; }
+  
+  /* Предупреждение о повороте экрана */
+  #landscape-warning {
+    display: none; position: fixed; inset: 0; background: #0e1510;
+    color: #8fbf6a; z-index: 9999; flex-direction: column;
+    align-items: center; justify-content: center; text-align: center;
+    font-size: 20px; padding: 20px; font-weight: 700;
+  }
+  #landscape-warning div { font-size: 60px; margin-bottom: 20px; transform: rotate(90deg); }
+  @media (orientation: portrait) and (max-width: 1024px) {
+    #landscape-warning { display: flex; }
+  }
 </style>
 </head>
 <body>
 
+<div id="landscape-warning">
+  <div>📱</div>
+  <p>Пожалуйста, поверните телефон горизонтально для игры.</p>
+</div>
+
 <div id="start-screen">
   <h1>🏡 Хутор 3D</h1>
-  <p style="color:#e8c05a;font-weight:700;margin-bottom:8px;">✨ Версия 2.0 ✨</p>
+  <p style="color:#e8c05a;font-weight:700;margin-bottom:8px;">✨ Версия 3.0 ✨</p>
   <p>Собирайте ресурсы, выращивайте урожай, пеките в доме и копите золото. Цель — <b>300 💰</b>.</p>
   <div class="keys">
     <b>WASD</b> / стрелки — движение<br>
@@ -99,21 +114,17 @@
 <script src="game.js"></script>
 
 <script>
-  // Регистрация Service Worker для PWA
   if ('serviceWorker' in navigator) {
     window.addEventListener('load', () => {
       navigator.serviceWorker.register('sw.js').catch(()=>{});
     });
   }
-
-  // Логика кнопки установки
   let deferredPrompt;
   window.addEventListener('beforeinstallprompt', (e) => {
     e.preventDefault();
     deferredPrompt = e;
     document.getElementById('pwa-install').style.display = 'block';
   });
-
   function installApp() {
     if (!deferredPrompt) return;
     deferredPrompt.prompt();
@@ -124,7 +135,6 @@
       deferredPrompt = null;
     });
   }
-
   window.addEventListener('appinstalled', () => {
     document.getElementById('pwa-install').style.display = 'none';
   });
