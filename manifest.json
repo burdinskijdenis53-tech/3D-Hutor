@@ -1,0 +1,27 @@
+{
+  "name": "Хутор 3D — ферма, крафт, торговля",
+  "short_name": "Хутор 3D",
+  "description": "3D-ферма с человечком: сажай, руби, копай, пеки хлеб и копи золото.",
+  "lang": "ru",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#0e1510",
+  "theme_color": "#8fbf6a",
+  "categories": ["games", "simulation"],
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "maskable"
+    }
+  ]
+}
