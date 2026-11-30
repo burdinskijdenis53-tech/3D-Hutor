@@ -2,9 +2,6 @@ if ('serviceWorker' in navigator) {
   navigator.serviceWorker.getRegistrations().then(function(registrations) {
     for(let registration of registrations) { registration.unregister(); }
   });
-  caches.keys().then(function(names) {
-    for (let name of names) caches.delete(name);
-  });
 }
 
 const NAMES = {
@@ -21,7 +18,7 @@ const EMO = {
   apple:'🍎', bread:'🍞', carrot_pie:'🥧', apple_pie:'🥧', berry_pie:'🥧',
   cabbage:'🥬', tomato:'🍅', cucumber:'🥒',
   salad:'🥗', vitamin_salad:'🥗',
-  seeds_wheat:'🌱', seeds_carrot:'🌰', seeds_cabbage:'🌱', seeds_tomato:'🌱', seeds_cucumber:'🌱'
+  seeds_wheat:'🌾', seeds_carrot:'🥕', seeds_cabbage:'🥬', seeds_tomato:'🍅', seeds_cucumber:'🥒'
 };
 const CROPS = {
   wheat:    { name:'Пшеница', seed:'seeds_wheat',    days:3, out:['wheat',5],    emoji:'🌾', color:0xd4b85a, sproutColor:0x4a8a2a, headScale:[1,1,1] },
@@ -56,12 +53,10 @@ const SALAD_RECIPES = {
   make_vitamin: { name:'Витаминный салат', emoji:'🥗', out:'vitamin_salad', cost:{carrot:1, cabbage:1, tomato:1},  energy:1 }
 };
 const GOAL = 300, PLOT_PRICE = 40, FREE_PLOTS = 3;
-let IDLE_THRESHOLD = 300;
-const DAY_DURATION = 120;
+let IDLE_THRESHOLD = 30; // 30 секунд до появления тени
 
 let S = null, gameStarted = false;
 let idleTime = 0, silhouette = null, silhouetteActive = false, silhouetteTimer = 0, idleBreathTime = 0;
-let dayTimer = 0;
 let inHouse = false;
 let outsidePosition = new THREE.Vector3();
 let ovenMesh3D = null, kitchenBarrier = null;
@@ -71,9 +66,11 @@ function newGame() {
         inv:{wood:0,stone:0,wheat:0,carrot:0,berries:0,apple:0,bread:1,carrot_pie:0,apple_pie:0,berry_pie:0,
              cabbage:0,tomato:0,cucumber:0,salad:0,vitamin_salad:0,
              seeds_wheat:3,seeds_carrot:0,seeds_cabbage:0,seeds_tomato:0,seeds_cucumber:0},
-        tools:{axe:false,pickaxe:false,basket:false,oven:false}, prices:{}, won:false, over:false };
+        tools:{axe:false,pickaxe:false,basket:false,oven:false}, prices:{}, shopStock:{}, won:false, over:false };
   rollPrices();
+  rollShopStock();
 }
+
 function rollPrices() {
   for (const k in PRICES) {
     const p = PRICES[k];
@@ -81,6 +78,17 @@ function rollPrices() {
       sell: p.sell ? Math.max(1, Math.round(p.sell * (0.8 + Math.random()*0.4))) : null,
       buy:  p.buy  ? Math.max(1, Math.round(p.buy  * (0.9 + Math.random()*0.2))) : null
     };
+  }
+}
+
+// Генерация случайного ассортимента семян на день
+function rollShopStock() {
+  const seedKeys = ['seeds_wheat', 'seeds_carrot', 'seeds_cabbage', 'seeds_tomato', 'seeds_cucumber'];
+  const shuffled = [...seedKeys].sort(() => Math.random() - 0.5);
+  const count = Math.floor(Math.random() * 2) + 2; // 2 или 3 вида семян
+  S.shopStock = {};
+  for (let i = 0; i < count; i++) {
+    S.shopStock[shuffled[i]] = 5 + Math.floor(Math.random() * 11); // от 5 до 15 штук
   }
 }
 
@@ -360,17 +368,29 @@ function createInterior() {
   addBox(scene, 500, H/2, 513, T, H, 14, wallMat);
   addBox(scene, 500, 3.4, 504, T, 1.2, 4, wallMat);
 
+  // Спальня
   const bedMat = new THREE.MeshStandardMaterial({ color:0xc85050 });
   addBox(scene, 494, 0.35, 495, 2, 0.5, 3, bedMat);
   const pillow = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.2, 0.6),
     new THREE.MeshStandardMaterial({ color:0xffffff }));
   pillow.position.set(494, 0.7, 493.8); scene.add(pillow);
-  const tableMat = new THREE.MeshStandardMaterial({ color:0x6a4a2a });
-  addBox(scene, 494, 0.85, 510, 1.5, 0.1, 1.5, tableMat);
+  
+  // Декор: Ковер
+  const rugMat = new THREE.MeshStandardMaterial({ color:0xaa3333 });
+  const rug = new THREE.Mesh(new THREE.PlaneGeometry(5, 7), rugMat);
+  rug.rotation.x = -Math.PI/2; rug.position.set(495, 0.06, 506); scene.add(rug);
 
+  // Декор: Камин
+  addBox(scene, 494, 0.8, 515, 2, 1.6, 1, wallMat);
+  const fire = new THREE.Mesh(new THREE.PlaneGeometry(0.8, 0.8),
+    new THREE.MeshBasicMaterial({ color: 0xff6600 }));
+  fire.position.set(494, 0.6, 515.6); scene.add(fire);
+  const fLight = new THREE.PointLight(0xff6600, 1, 10);
+  fLight.position.set(494, 1, 514); scene.add(fLight);
+
+  // Кухня
   ovenMesh3D = createOvenMesh(506, 0, 495);
-  ovenMesh3D.visible = false;
-  scene.add(ovenMesh3D);
+  ovenMesh3D.visible = false; scene.add(ovenMesh3D);
 
   const cMat = new THREE.MeshStandardMaterial({ color:0x8a6a3a });
   addBox(scene, 506, 0.5, 512, 2.5, 1, 1.5, cMat);
@@ -381,18 +401,24 @@ function createInterior() {
     new THREE.BoxGeometry(0.2, 3, 4),
     new THREE.MeshStandardMaterial({ color:0x8a0050, transparent:true, opacity:0.6, emissive:0x8a0050, emissiveIntensity:0.4 })
   );
-  kitchenBarrier.position.set(500, 1.5, 504);
-  scene.add(kitchenBarrier);
+  kitchenBarrier.position.set(500, 1.5, 504); scene.add(kitchenBarrier);
 
   const l1 = new THREE.PointLight(0xfff0d0, 1.4, 25); l1.position.set(494, 3.5, 505); scene.add(l1);
   const l2 = new THREE.PointLight(0xfff0d0, 1.4, 25); l2.position.set(506, 3.5, 505); scene.add(l2);
 
-  const exitZone = new THREE.Object3D(); exitZone.position.set(495, 0, 515); scene.add(exitZone);
-  interactables.push({ object:exitZone, type:'house-exit', radius:2.5 });
+  // Зоны
+  const bedZone = new THREE.Object3D(); bedZone.position.set(494, 0, 496); scene.add(bedZone);
+  interactables.push({ object:bedZone, type:'bed', radius:2.0 });
+
+  const exitZone = new THREE.Object3D(); exitZone.position.set(495, 0, 518); scene.add(exitZone);
+  interactables.push({ object:exitZone, type:'house-exit', radius:1.8 });
+
   const kDoor = new THREE.Object3D(); kDoor.position.set(499, 0, 504); scene.add(kDoor);
   interactables.push({ object:kDoor, type:'kitchen-door', radius:2.5 });
+
   const ovenZ = new THREE.Object3D(); ovenZ.position.set(506, 0, 497); scene.add(ovenZ);
   interactables.push({ object:ovenZ, type:'oven', radius:2.2 });
+
   const saladZ = new THREE.Object3D(); saladZ.position.set(506, 0, 510); scene.add(saladZ);
   interactables.push({ object:saladZ, type:'salad', radius:2.2 });
 }
@@ -474,6 +500,7 @@ function createSilhouette() {
   g.userData = { mat, eyeM };
   return g;
 }
+
 function triggerSilhouette() {
   if (silhouetteActive) return;
   silhouette = createSilhouette();
@@ -482,6 +509,7 @@ function triggerSilhouette() {
   document.getElementById('shadow-bubble').style.display = 'block';
   log('🌑 В воздухе повеяло холодом...');
 }
+
 function updateShadowBubblePos() {
   const b = document.getElementById('shadow-bubble');
   if (!silhouette || !b) { if (b) b.style.display = 'none'; return; }
@@ -491,6 +519,7 @@ function updateShadowBubblePos() {
   b.style.left = ((v.x*0.5+0.5)*innerWidth) + 'px';
   b.style.top  = ((-v.y*0.5+0.5)*innerHeight) + 'px';
 }
+
 function updateSilhouette(dt) {
   if (!silhouetteActive || !silhouette) return;
   silhouetteTimer += dt;
@@ -630,6 +659,7 @@ function findNearestInteractable() {
   }
   return best;
 }
+
 function getPromptText(it) {
   if (!it) return '';
   if (it.type === 'plot') {
@@ -652,8 +682,10 @@ function getPromptText(it) {
   if (it.type === 'kitchen-door') return `Построить печь (20 🪨)`;
   if (it.type === 'oven') return '🔥 Выпечка';
   if (it.type === 'salad') return '🥗 Готовить салаты';
+  if (it.type === 'bed') return '🛏️ Спать (следующий день)';
   return '';
 }
+
 function updatePrompt() {
   currentInteract = findNearestInteractable();
   const p = document.getElementById('prompt'), t = document.getElementById('prompt-text');
@@ -677,6 +709,7 @@ function tryInteract() {
   else if (it.type === 'kitchen-door') buildOven();
   else if (it.type === 'oven') openOvenPanel();
   else if (it.type === 'salad') openSaladPanel();
+  else if (it.type === 'bed') sleepInBed();
 }
 
 function enterHouse() {
@@ -690,6 +723,7 @@ function enterHouse() {
   closeAllPanels();
   log('🏠 Вы вошли в дом');
 }
+
 function exitHouse() {
   if (!inHouse) return;
   player.position.copy(outsidePosition);
@@ -701,6 +735,17 @@ function exitHouse() {
   closeAllPanels();
   log('🚪 Вы вышли из дома');
 }
+
+function sleepInBed() {
+  const fade = document.getElementById('fade');
+  fade.classList.add('on');
+  closeAllPanels();
+  setTimeout(() => {
+    advanceDay();
+    fade.classList.remove('on');
+  }, 800);
+}
+
 function buildOven() {
   if (S.tools.oven) return;
   if ((S.inv.stone || 0) < 20) { log(`🪨 Нужно 20 камня (есть ${S.inv.stone || 0})`); return; }
@@ -733,6 +778,7 @@ function interactPlot(it) {
     spawnParticles(new THREE.Vector3(g.position.x, 0.5, g.position.z), crop.color, 8);
   } else log(`🌱 Ещё растёт: ${crop.days - st.days} дн.`);
 }
+
 function showPlantPanel(g) {
   const c = document.getElementById('plant-content');
   const seeds = Object.keys(CROPS).filter(k => (S.inv[CROPS[k].seed]||0) > 0);
@@ -742,6 +788,7 @@ function showPlantPanel(g) {
   }).join('') : '<p style="text-align:center;color:#9fb0a0;">Нет семян. Купи в магазине.</p>';
   document.getElementById('plant-panel').classList.add('show');
 }
+
 function plantSeed(cropKey, idx) {
   const g = plots[idx]; const st = g.userData.state;
   const crop = CROPS[cropKey];
@@ -752,6 +799,7 @@ function plantSeed(cropKey, idx) {
   spawnParticles(new THREE.Vector3(g.position.x, 0.4, g.position.z), 0x8a6a20, 6);
   closePanel('plant-panel');
 }
+
 function chopTree(it) {
   if (S.energy < 1) { log('😴 Сил не осталось'); return; }
   S.energy--; const amt = S.tools.axe ? 2 : 1;
@@ -759,6 +807,7 @@ function chopTree(it) {
   spawnParticles(new THREE.Vector3(it.object.position.x, 1.5, it.object.position.z), 0x8a5a2a, 7);
   log(`🪵 +${amt} древесина`); updateHUD();
 }
+
 function mineRock(it) {
   if (S.energy < 1) { log('😴 Сил не осталось'); return; }
   S.energy--; const amt = S.tools.pickaxe ? 2 : 1;
@@ -766,6 +815,7 @@ function mineRock(it) {
   spawnParticles(new THREE.Vector3(it.object.position.x, 0.8, it.object.position.z), 0x9a9a9a, 7);
   log(`🪨 +${amt} камень`); updateHUD();
 }
+
 function pickBush(it) {
   if (it.data.picked) { log('🫐 Куст пуст'); return; }
   if (S.energy < 1) { log('😴 Сил не осталось'); return; }
@@ -789,6 +839,7 @@ function renderOven() {
   }
   c.innerHTML = h;
 }
+
 function bake(id) {
   const r = BAKE_RECIPES[id]; if (!r) return;
   if (S.energy < r.energy) { log('😴 Сил не осталось'); return; }
@@ -811,6 +862,7 @@ function renderSalad() {
   }
   c.innerHTML = h;
 }
+
 function makeSalad(id) {
   const r = SALAD_RECIPES[id]; if (!r) return;
   if (S.energy < r.energy) { log('😴 Сил не осталось'); return; }
@@ -821,13 +873,34 @@ function makeSalad(id) {
 }
 
 function openShop() { renderShop(); document.getElementById('shop-panel').classList.add('show'); }
+
 function renderShop() {
   const c = document.getElementById('shop-content');
   let h = '<h3>Купить семена</h3>';
-  for (const k of ['seeds_wheat','seeds_carrot','seeds_cabbage','seeds_tomato','seeds_cucumber']) {
+  let anySeeds = false;
+  
+  for (const k of Object.keys(S.shopStock)) {
+    const stock = S.shopStock[k];
+    if (stock <= 0) continue;
     const p = S.prices[k]?.buy; if (!p) continue;
-    h += `<div class="shop-row"><span>${EMO[k]} ${NAMES[k]}</span><span class="price">${p} 💰</span><button onclick="buyItem('${k}')" ${S.gold < p ? 'disabled' : ''}>Купить</button></div>`;
+    
+    anySeeds = true;
+    let btns = '';
+    for (let i = 1; i <= 5; i++) {
+      if (stock >= i && S.gold >= p * i) {
+        btns += `<button onclick="buyItem('${k}', ${i})" style="margin-left:2px; padding:4px 6px;">${i}</button>`;
+      }
+    }
+    
+    h += `<div class="shop-row">
+      <span>${EMO[k]} ${NAMES[k]}<br><small style="color:#9fb0a0">В наличии: ${stock}</small></span>
+      <span class="price">${p} 💰</span>
+      <div style="min-width:100px; text-align:right;">${btns || '<small style="color:#d9534f">Нет 💰</small>'}</div>
+    </div>`;
   }
+  
+  if (!anySeeds) h += '<p style="color:#9fb0a0;font-size:12px;">Семена на сегодня распроданы. Ждите следующий день!</p>';
+  
   h += '<h3>Продать</h3>'; let any = false;
   for (const k in S.inv) if (S.inv[k] > 0 && S.prices[k]?.sell) {
     any = true;
@@ -836,11 +909,17 @@ function renderShop() {
   if (!any) h += '<p style="color:#9fb0a0;font-size:12px;">Нечего продавать</p>';
   c.innerHTML = h;
 }
-function buyItem(k) {
-  const p = S.prices[k]?.buy; if (!p || S.gold < p) return;
-  S.gold -= p; S.inv[k] = (S.inv[k]||0) + 1;
-  log(`🛒 ${NAMES[k]} за ${p} 💰`); updateHUD(); renderShop();
+
+function buyItem(k, qty = 1) {
+  const p = S.prices[k]?.buy;
+  if (!p || S.gold < p * qty || S.shopStock[k] < qty) return;
+  S.gold -= p * qty;
+  S.inv[k] = (S.inv[k] || 0) + qty;
+  S.shopStock[k] -= qty;
+  log(`🛒 ${NAMES[k]} ×${qty} за ${p * qty} 💰`);
+  updateHUD(); renderShop();
 }
+
 function sellItem(k) {
   if ((S.inv[k]||0) < 1) return;
   const p = S.prices[k]?.sell; if (!p) return;
@@ -873,6 +952,7 @@ function renderInventory() {
   }
   c.innerHTML = h;
 }
+
 function craftTool(id) {
   const t = TOOLS_CRAFT.find(x => x.id === id);
   if (!t || S.tools[t.id]) return;
@@ -881,6 +961,7 @@ function craftTool(id) {
   S.tools[t.id] = true;
   log(`🔨 Создано: ${t.name}`); updateHUD(); renderInventory();
 }
+
 function eatItem(k) {
   if (!FOOD[k] || (S.inv[k]||0) < 1) return;
   S.inv[k]--; S.hunger = Math.min(100, S.hunger + FOOD[k]);
@@ -901,9 +982,10 @@ function advanceDay() {
   if (S.hp <= 0) { S.hp = 0; S.over = true; showGameOver(false); return; }
   S.energy = S.maxEnergy;
   rollPrices();
+  rollShopStock();
   const a = (S.day % 30)/30*Math.PI;
   sun.position.set(Math.cos(a)*25, 20+Math.sin(a)*15, Math.sin(a)*15);
-  log(`🌄 День ${S.day}`);
+  log(`🌄 День ${S.day}. Ассортимент магазина обновлен!`);
   updateHUD();
 }
 
@@ -918,6 +1000,7 @@ function updateHUD() {
   if (document.getElementById('oven-panel').classList.contains('show')) renderOven();
   if (document.getElementById('salad-panel').classList.contains('show')) renderSalad();
 }
+
 function log(msg) {
   const l = document.getElementById('log');
   const item = document.createElement('div');
@@ -926,6 +1009,7 @@ function log(msg) {
   while (l.children.length > 5) l.lastChild.remove();
   setTimeout(() => { item.style.transition = 'opacity 0.5s'; item.style.opacity = '0'; setTimeout(() => item.remove(), 500); }, 4000);
 }
+
 function togglePanel(id) {
   const el = document.getElementById(id);
   if (el.classList.contains('show')) { el.classList.remove('show'); return; }
@@ -936,7 +1020,9 @@ function togglePanel(id) {
 function closePanel(id) { document.getElementById(id).classList.remove('show'); }
 function closeAllPanels() { document.querySelectorAll('.panel').forEach(p => p.classList.remove('show')); }
 function anyPanelOpen() { return Array.from(document.querySelectorAll('.panel')).some(p => p.classList.contains('show')); }
+
 function checkWin() { if (S.gold >= GOAL && !S.won) { S.won = true; showGameOver(true); } }
+
 function showGameOver(won) {
   closeAllPanels();
   const t = document.getElementById('go-title'), x = document.getElementById('go-text');
@@ -955,10 +1041,7 @@ function animate() {
     updatePlayer(dt);
     updatePrompt();
     updateSilhouette(dt);
-    if (!anyPanelOpen() && !S.over) {
-      dayTimer += dt;
-      if (dayTimer >= DAY_DURATION) { dayTimer = 0; advanceDay(); }
-    }
+    
     for (const it of interactables) {
       if (it.group?.userData.shake > 0) {
         it.group.userData.shake -= dt;
@@ -997,6 +1080,6 @@ function startGame() {
   for (const g of plots) updatePlotMesh(g);
   updateHUD(); gameStarted = true;
   log('🌅 День 1. Добро пожаловать!');
-  log('💡 Грядки — слева. Войди в дом (E у двери).');
+  log('💡 Ассортимент магазина меняется каждый день.');
   animate();
-}
+                                                  }
